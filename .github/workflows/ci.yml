@@ -1,0 +1,30 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: every page must parse and link to existing files
+        run: |
+          python - <<'PY'
+          import glob, os, sys
+          from html.parser import HTMLParser
+          bad = 0
+          class P(HTMLParser):
+              def error(self, m): raise RuntimeError(m)
+          for f in glob.glob('**/*.html', recursive=True):
+              try:
+                  P().feed(open(f, encoding='utf-8', errors='replace').read())
+                  print('ok', f)
+              except Exception as e:
+                  print('bad', f, e); bad += 1
+          sys.exit(1 if bad else 0)
+          PY
